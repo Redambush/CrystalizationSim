@@ -76,29 +76,19 @@ customPDE<dim, degree>::explicitEquationRHS(
 
   // --- Setting the expressions for the terms in the governing equations ---
 
-  // The azimuthal angle for anisotropy calculation
-  // For 2D: in-plane angle
-  // For 3D: azimuthal angle in the xy-plane (simplified approach for hexagonal ice symmetry)
+  // In-plane azimuthal angle for anisotropy calculation.
+  // In 3D this model still applies anisotropy in the xy plane.
   scalarvalueType theta;
   for (unsigned i = 0; i < phi.size(); i++)
     {
-      if (dim == 2)
-        {
-          theta[i] = std::atan2(phix[1][i], phix[0][i]);
-        }
-      else if (dim == 3)
-        {
-          // For 3D, we use the azimuthal angle in the xy-plane
-          // This simplified approach captures hexagonal symmetry of ice in the basal plane
-          theta[i] = std::atan2(phix[1][i], phix[0][i]);
-        }
+      theta[i] = std::atan2(phix[1][i], phix[0][i]);
     }
 
-  // Anisotropic gradient energy coefficient, its derivative and square
-  scalarvalueType W =
-    constV(W0) *
+  // Anisotropic interface width:
+  // a(theta) = 1 + epsilonM cos[m(theta-theta0)], W = W0 a(theta).
+  scalarvalueType a =
     (constV(1.0) + constV(epsilonM) * std::cos(constV(mult) * (theta - constV(theta0))));
-  scalarvalueType tau = W / constV(W0);
+  scalarvalueType tau = constV(tau0) * a * a;
 
   // Define required equations
   scalarvalueType eq_u   = (u + constV(0.5) * mu * constV(userInputs.dtValue) / tau);
@@ -146,33 +136,24 @@ customPDE<dim, degree>::nonExplicitEquationRHS(
 
   // --- Setting the expressions for the terms in the governing equations ---
 
-  // The coupling constant, determined from solvability theory
-  double lambda = (D / 0.6267 / W0 / W0);
+  // Coupling constant from Karma-Rappel thin-interface asymptotics:
+  // lambda = D*tau0/(a2*W0^2), a2 = 0.6267.
+  const double a2     = 0.6267;
+  const double lambda = D * tau0 / (a2 * W0 * W0);
 
   // Derivative of the free energy density with respect to phi
   scalarvalueType f_phi =
     -(phi - constV(lambda) * u * (constV(1.0) - phi * phi)) * (constV(1.0) - phi * phi);
 
-  // The azimuthal angle for anisotropy calculation
-  // For 2D: in-plane angle
-  // For 3D: azimuthal angle in the xy-plane (simplified approach for hexagonal ice symmetry)
+  // In-plane azimuthal angle for anisotropy calculation.
   scalarvalueType theta;
   for (unsigned i = 0; i < phi.size(); i++)
     {
-      if (dim == 2)
-        {
-          theta[i] = std::atan2(phix[1][i], phix[0][i]);
-        }
-      else if (dim == 3)
-        {
-          // For 3D, we use the azimuthal angle in the xy-plane
-          // This simplified approach captures hexagonal symmetry of ice in the basal plane
-          theta[i] = std::atan2(phix[1][i], phix[0][i]);
-        }
+      theta[i] = std::atan2(phix[1][i], phix[0][i]);
     }
 
-  // Anisotropic gradient energy coefficient, its derivative and square
-  // W(θ) = W0[1 + ε_m cos(m(θ - θ0))] for hexagonal ice (m=6)
+  // W(theta) = W0 * a(theta), where a(theta)=1+eps*cos(m(theta-theta0)).
+  // This matches the anisotropic phase-field form used in Plapp & Karma.
   scalarvalueType W =
     constV(W0) *
     (constV(1.0) + constV(epsilonM) * std::cos(constV(mult) * (theta - constV(theta0))));
@@ -180,15 +161,8 @@ customPDE<dim, degree>::nonExplicitEquationRHS(
     constV(-W0) *
     (constV(epsilonM) * constV(mult) * std::sin(constV(mult) * (theta - constV(theta0))));
 
-  // The anisotropy term that enters into the equation for mu
-  // For 3D: hexagonal anisotropy in xy-plane, isotropic in z-direction
-  // 
-  // Mathematical explanation:
-  // - theta = atan2(phix[1], phix[0]) depends only on phix[0] and phix[1]
-  // - W and W_theta depend only on theta, so only on phix[0] and phix[1]
-  // - Therefore, aniso[0] and aniso[1] have cross-terms with W_theta
-  // - aniso[2] has no W_theta term because theta doesn't depend on phix[2]
-  // - This is a simplification: full 3D anisotropy would require spherical angles
+  // The anisotropic flux entering mu equation:
+  // grad·(W^2 grad(phi)) + anisotropic correction terms.
   scalargradType aniso;
   if (dim == 2)
     {
@@ -197,16 +171,9 @@ customPDE<dim, degree>::nonExplicitEquationRHS(
     }
   else if (dim == 3)
     {
-      // For 3D, we extend the 2D hexagonal anisotropy to the z-direction
-      // This maintains the hexagonal symmetry in the xy-plane (basal plane of ice)
-      // while allowing growth in the z-direction (c-axis direction)
-      // 
-      // aniso[0] and aniso[1]: include W_theta terms because theta depends on phix[0], phix[1]
       aniso[0] = W * W * phix[0] - W * W_theta * phix[1];
       aniso[1] = W * W * phix[1] + W * W_theta * phix[0];
-      // aniso[2]: no W_theta term because theta is independent of phix[2]
-      // This makes growth in z-direction isotropic (simplified model)
-      aniso[2] = W * W * phix[2];  // Isotropic in z-direction for this simplified model
+      aniso[2] = W * W * phix[2];
     }
 
   // Define the terms in the equations

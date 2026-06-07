@@ -1,6 +1,6 @@
 # ICE DENDRITE GROWTH (WATER SOLIDIFICATION)
 
-This example is pre-configured to simulate dendritic crystal growth of ice from undercooled water using a phase field + temperature (Stefan-type) model. The setup is suitable for comparison with experimental data on pure water solidification.
+This example is pre-configured to simulate dendritic crystal growth of ice from undercooled water using the phase-field formulation from Plapp and Karma (JCP 2000). The setup is suitable for quantitative studies of pure-substance solidification.
 
 **Physical mapping and parameters:**
 - Melting temperature of water: 273.15 K
@@ -14,8 +14,8 @@ This example is pre-configured to simulate dendritic crystal growth of ice from 
 **Key simulation features:**
 - Phase field (ϕ) coupled to temperature (u), with latent heat and heat diffusion.
 - Sixfold anisotropy (cos(6θ)) to match hexagonal symmetry of ice dendrites.
-- **3D simulation** (configured in `parameters.prm` with `Number of dimensions = 3`).
-- Initial condition: small spherical solid (ice) seed at the center, surrounded by uniformly undercooled liquid.
+- **2D simulation by default** (configured in `parameters.prm` with `Number of dimensions = 2`).
+- Initial condition: small circular solid (ice) seed at the center, surrounded by uniformly undercooled liquid.
 - Boundary conditions: Dirichlet (fixed undercooling) for temperature, Neumann (zero gradient) for phase field.
 - Adaptive mesh refinement for efficient 3D computation.
 
@@ -26,13 +26,10 @@ This example is pre-configured to simulate dendritic crystal growth of ice from 
 
 **Postprocessing and visualization:**
 - Output files can be opened in Paraview.
-- To visualize and analyze 3D dendrite growth:
-  1. Use the `phi` field to visualize the solid-liquid interface (ϕ ≈ 0 isosurface).
-  2. Use the "Contour" filter in Paraview to extract the ϕ = 0 isosurface for 3D visualization.
-  3. Use the "Slice" filter to create 2D cross-sections through the 3D dendrite.
-  4. Use the "Plot Over Line" or "Ruler" tool to measure tip radius in cross-sections.
-  5. To measure tip velocity, track the tip position (maximum coordinate of the interface) over time using the "Plot Data Over Time" filter.
-  6. Use volume rendering or isosurface rendering to visualize the full 3D dendritic structure.
+- To visualize and analyze 2D dendrite growth:
+  1. Use the `phi` field and draw the `phi = 0` contour as the solid-liquid interface.
+  2. Track the interface tip position in time to estimate tip velocity.
+  3. Measure local tip radius from contour curvature near the main branch tip.
 - For more details, see Paraview documentation or the PRISMS-PF user manual.
 
 ---
